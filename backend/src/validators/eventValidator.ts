@@ -58,6 +58,16 @@ function parseSeatsCount(value: unknown): number {
   return value;
 }
 
+const EVENT_FIELD_PARSERS = {
+  eventCode: (value: unknown) => parseRequiredString(value, 'Event code'),
+  name: (value: unknown) => parseRequiredString(value, 'Event name'),
+  venue: (value: unknown) => parseRequiredString(value, 'Venue'),
+  category: (value: unknown) => parseRequiredString(value, 'Category').toLowerCase(),
+  dateTime: (value: unknown) => parseIsoDateTime(value, 'Event date and time'),
+  ticketPrice: (value: unknown) => parseTicketPrice(value),
+  seatsAvailable: (value: unknown) => parseSeatsCount(value)
+} as const;
+
 export function validateCreateEventInput(body: unknown): CreateEventInput {
   if (!body || typeof body !== 'object') {
     throw new ValidationError('Request body must be a JSON object');
@@ -65,14 +75,24 @@ export function validateCreateEventInput(body: unknown): CreateEventInput {
 
   const record = body as Record<string, unknown>;
   return {
-    eventCode: parseRequiredString(record.eventCode, 'Event code'),
-    name: parseRequiredString(record.name, 'Event name'),
-    venue: parseRequiredString(record.venue, 'Venue'),
-    category: parseRequiredString(record.category, 'Category').toLowerCase(),
-    dateTime: parseIsoDateTime(record.dateTime, 'Event date and time'),
-    ticketPrice: parseTicketPrice(record.ticketPrice),
-    seatsAvailable: parseSeatsCount(record.seatsAvailable)
+    eventCode: EVENT_FIELD_PARSERS.eventCode(record.eventCode),
+    name: EVENT_FIELD_PARSERS.name(record.name),
+    venue: EVENT_FIELD_PARSERS.venue(record.venue),
+    category: EVENT_FIELD_PARSERS.category(record.category),
+    dateTime: EVENT_FIELD_PARSERS.dateTime(record.dateTime),
+    ticketPrice: EVENT_FIELD_PARSERS.ticketPrice(record.ticketPrice),
+    seatsAvailable: EVENT_FIELD_PARSERS.seatsAvailable(record.seatsAvailable)
   };
+}
+
+function applyValidatedField<K extends keyof CreateEventInput>(
+  target: UpdateEventInput,
+  key: K,
+  raw: unknown
+): void {
+  if (raw !== undefined) {
+    target[key] = EVENT_FIELD_PARSERS[key](raw) as CreateEventInput[K];
+  }
 }
 
 export function validateUpdateEventInput(body: unknown): UpdateEventInput {
@@ -83,27 +103,9 @@ export function validateUpdateEventInput(body: unknown): UpdateEventInput {
   const record = body as Record<string, unknown>;
   const updates: UpdateEventInput = {};
 
-  if (record.eventCode !== undefined) {
-    updates.eventCode = parseRequiredString(record.eventCode, 'Event code');
-  }
-  if (record.name !== undefined) {
-    updates.name = parseRequiredString(record.name, 'Event name');
-  }
-  if (record.venue !== undefined) {
-    updates.venue = parseRequiredString(record.venue, 'Venue');
-  }
-  if (record.category !== undefined) {
-    updates.category = parseRequiredString(record.category, 'Category').toLowerCase();
-  }
-  if (record.dateTime !== undefined) {
-    updates.dateTime = parseIsoDateTime(record.dateTime, 'Event date and time');
-  }
-  if (record.ticketPrice !== undefined) {
-    updates.ticketPrice = parseTicketPrice(record.ticketPrice);
-  }
-  if (record.seatsAvailable !== undefined) {
-    updates.seatsAvailable = parseSeatsCount(record.seatsAvailable);
-  }
+  (Object.keys(EVENT_FIELD_PARSERS) as Array<keyof CreateEventInput>).forEach((field) => {
+    applyValidatedField(updates, field, record[field]);
+  });
 
   if (Object.keys(updates).length === 0) {
     throw new ValidationError('At least one field must be provided to update an event');

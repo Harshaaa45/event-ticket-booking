@@ -15,6 +15,10 @@ interface EventRow {
   updated_at: string;
 }
 
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 export function mapEventRow(row: EventRow): EventRecord {
   return {
     id: row.id,
@@ -67,12 +71,12 @@ export class EventRepository {
       params.push(nowIso);
     }
     if (filters.name) {
-      conditions.push('LOWER(name) LIKE ?');
-      params.push(`%${filters.name.toLowerCase()}%`);
+      conditions.push("LOWER(name) LIKE ? ESCAPE '\\'");
+      params.push(`%${escapeLikePattern(filters.name.toLowerCase())}%`);
     }
     if (filters.venue) {
-      conditions.push('LOWER(venue) LIKE ?');
-      params.push(`%${filters.venue.toLowerCase()}%`);
+      conditions.push("LOWER(venue) LIKE ? ESCAPE '\\'");
+      params.push(`%${escapeLikePattern(filters.venue.toLowerCase())}%`);
     }
     if (filters.category) {
       conditions.push('LOWER(category) = ?');
