@@ -44,7 +44,9 @@ describe('AdminDashboard', () => {
     await user.type(screen.getByLabelText(/event name/i), 'Jazz Evening');
     await user.type(screen.getByLabelText(/venue/i), 'Blue Hall');
     await user.selectOptions(screen.getByLabelText(/category/i), 'concert');
-    await user.type(screen.getByLabelText(/date & time/i), '2027-06-15T19:30');
+    const dateInput = screen.getByLabelText(/date & time/i);
+    await user.clear(dateInput);
+    await user.type(dateInput, '2027-06-15T19:30');
     await user.clear(screen.getByLabelText(/ticket price/i));
     await user.type(screen.getByLabelText(/ticket price/i), '65');
     await user.clear(screen.getByLabelText(/seats available/i));
