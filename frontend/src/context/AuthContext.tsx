@@ -29,6 +29,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    if (user) {
+      setIsRestoring(false);
+      return;
+    }
+
     let cancelled = false;
     setIsRestoring(true);
 
@@ -55,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, user]);
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await apiClient.login({ email, password });
