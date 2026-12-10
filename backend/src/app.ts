@@ -1,0 +1,58 @@
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import type Database from 'better-sqlite3';
+import { AuthController } from './controllers/authController.js';
+import { createAuthenticateMiddleware } from './middleware/authenticate.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { UserRepository } from './repositories/userRepository.js';
+import { createAuthRouter } from './routes/authRoutes.js';
+import { AuthService } from './services/authService.js';
+import { PasswordService } from './services/passwordService.js';
+import { TokenService } from './services/tokenService.js';
+
+export interface AppDependencies {
+  db: Database.Database;
+  jwtSecret: string;
+  jwtExpiresIn?: string;
+  corsOrigin?: string;
+  bcryptRounds?: number;
+}
+
+/**
+ * Creates a configured Express application wired with repositories, services, and routes.
+ */
+export function createApp(deps: AppDependencies): Express {
+  const app = express();
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: deps.corsOrigin ?? 'http://localhost:5173',
+      credentials: false
+    })
+  );
+  app.use(express.json());
+
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
+  const passwordService = new PasswordService(deps.bcryptRounds ?? 10);
+  const tokenService = new TokenService(deps.jwtSecret, deps.jwtExpiresIn ?? '24h');
+  const authenticate = createAuthenticateMiddleware(tokenService);
+
+  const userRepository = new UserRepository(deps.db);
+  const authService = new AuthService(userRepository, passwordService, tokenService);
+  const authController = new AuthController(authService);
+
+  app.use('/api/auth', createAuthRouter(authController, authenticate));
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Route not found', code: 'NOT_FOUND' });
+  });
+
+  app.use(errorHandler);
+
+  return app;
+}
