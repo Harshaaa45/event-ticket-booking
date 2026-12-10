@@ -30,6 +30,20 @@ export class AuthService {
     private readonly tokenService: TokenService
   ) {}
 
+  private issueAuthResult(user: UserRecord): AuthResult {
+    const token = this.tokenService.sign({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.name
+    });
+
+    return {
+      token,
+      user: toPublicUser(user)
+    };
+  }
+
   async register(input: RegisterInput): Promise<AuthResult> {
     const existing = this.userRepository.findByEmail(input.email);
     if (existing) {
@@ -46,17 +60,7 @@ export class AuthService {
       createdAt: new Date().toISOString()
     });
 
-    const token = this.tokenService.sign({
-      userId: created.id,
-      email: created.email,
-      role: created.role,
-      name: created.name
-    });
-
-    return {
-      token,
-      user: toPublicUser(created)
-    };
+    return this.issueAuthResult(created);
   }
 
   async login(input: LoginInput): Promise<AuthResult> {
@@ -70,17 +74,7 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    const token = this.tokenService.sign({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-      name: user.name
-    });
-
-    return {
-      token,
-      user: toPublicUser(user)
-    };
+    return this.issueAuthResult(user);
   }
 
   getProfile(userId: string): PublicUser {

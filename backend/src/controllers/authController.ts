@@ -1,6 +1,7 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { UnauthorizedError } from '../errors/AppError.js';
 import type { AuthService } from '../services/authService.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
 import { validateLoginInput, validateRegisterInput } from '../validators/authValidator.js';
 
 /**
@@ -9,35 +10,23 @@ import { validateLoginInput, validateRegisterInput } from '../validators/authVal
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const input = validateRegisterInput(req.body);
-      const result = await this.authService.register(input);
-      res.status(201).json(result);
-    } catch (error) {
-      next(error);
-    }
-  };
+  register = asyncHandler(async (req: Request, res: Response) => {
+    const input = validateRegisterInput(req.body);
+    const result = await this.authService.register(input);
+    res.status(201).json(result);
+  });
 
-  login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      const input = validateLoginInput(req.body);
-      const result = await this.authService.login(input);
-      res.status(200).json(result);
-    } catch (error) {
-      next(error);
-    }
-  };
+  login = asyncHandler(async (req: Request, res: Response) => {
+    const input = validateLoginInput(req.body);
+    const result = await this.authService.login(input);
+    res.status(200).json(result);
+  });
 
-  me = (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      if (!req.user) {
-        throw new UnauthorizedError('Authentication required');
-      }
-      const user = this.authService.getProfile(req.user.userId);
-      res.status(200).json({ user });
-    } catch (error) {
-      next(error);
+  me = asyncHandler((req: Request, res: Response) => {
+    if (!req.user) {
+      throw new UnauthorizedError('Authentication required');
     }
-  };
+    const user = this.authService.getProfile(req.user.userId);
+    res.status(200).json({ user });
+  });
 }
