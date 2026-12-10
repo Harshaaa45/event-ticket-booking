@@ -23,7 +23,7 @@ describe('AuthPanel', () => {
 
     await user.type(emailInput, 'harshad@example.com');
     await user.type(passwordInput, 'Password@123');
-    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+    await user.click(screen.getByRole('button', { name: /sign in to account/i }));
 
     expect(onLogin).toHaveBeenCalledWith('harshad@example.com', 'Password@123');
     expect(onRegister).not.toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe('AuthPanel', () => {
     await user.click(screen.getByRole('button', { name: /demo admin/i }));
     expect(screen.getByLabelText(/email address/i)).toHaveValue('admin@eventhub.local');
 
-    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+    await user.click(screen.getByRole('button', { name: /sign in to account/i }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/invalid email or password/i);
   });
